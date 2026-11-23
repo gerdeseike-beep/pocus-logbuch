@@ -183,11 +183,36 @@ function Dashboard({ entries, settings, loaded, onNew }) {
   const max = Math.max(1, ...sorted.map((t) => t.eigen + t.sup));
   const rare = [...sorted].sort((a, b) => a.eigen + a.sup - (b.eigen + b.sup)).slice(0, 4);
   const untyped = entries.filter((e) => !(e.types || []).length).length;
+  const total = entries.length;
+  const totalTarget = settings.totalTarget.eigen + settings.totalTarget.sup;
+  const totalPct = totalTarget ? Math.min(100, Math.round((total / totalTarget) * 100)) : 0;
+  const share = (t) => (total ? ((t.eigen + t.sup) / total) * 100 : 0);
+  const SHARE_LIMIT = 40;
+  const dominant = sorted.filter((t) => share(t) > SHARE_LIMIT);
 
   if (!loaded) return <p className="muted">Laden …</p>;
 
   return (
     <div className="stack">
+      <div className="card">
+        <div className="row between">
+          <div className="kpi-label">Gesamtfortschritt</div>
+          <div className="kpi-label">
+            {total} / {totalTarget} Sonographien
+          </div>
+        </div>
+        <div className="kpi">{totalPct}%</div>
+        <Bar value={total} max={totalTarget} />
+      </div>
+
+      {dominant.length > 0 && (
+        <div className="card warn">
+          <strong>⚠ Ungleiche Verteilung:</strong>{' '}
+          {dominant.map((t) => `${t.label} macht ${Math.round(share(t))}%`).join(', ')} aller Untersuchungen aus (Grenze{' '}
+          {SHARE_LIMIT}%). Andere Lernziele häufiger untersuchen.
+        </div>
+      )}
+
       <div className="grid2">
         {Object.values(LOGS).map((l) => (
           <div className="card" key={l.id}>
@@ -217,7 +242,7 @@ function Dashboard({ entries, settings, loaded, onNew }) {
           <button className="btn primary small" onClick={onNew}>+ Erfassen</button>
         </div>
         <p className="muted small">
-          Eine Untersuchung kann mehrere Typen abdecken und zählt dann bei jedem Typ.
+          Eine Untersuchung kann mehrere Typen abdecken und zählt dann bei jedem Typ. Anteil = Untersuchungen mit diesem Typ geteilt durch alle Untersuchungen.
           {untyped > 0 && ` ${untyped} Einträge ohne Typ (z.B. Volumenstatus) zählen nur im Gesamttotal.`}
         </p>
         <table className="types">
@@ -227,6 +252,7 @@ function Dashboard({ entries, settings, loaded, onNew }) {
               <th className="num">Eigenst.</th>
               <th className="num">Superv.</th>
               <th className="num">Total</th>
+              <th className="num">Anteil</th>
               <th className="barcol" />
             </tr>
           </thead>
@@ -237,6 +263,7 @@ function Dashboard({ entries, settings, loaded, onNew }) {
                 <td className="num">{t.eigen}</td>
                 <td className="num">{t.sup}</td>
                 <td className="num"><strong>{t.eigen + t.sup}</strong></td>
+                <td className={`num ${share(t) > SHARE_LIMIT ? 'warn-text' : ''}`}>{Math.round(share(t))}%</td>
                 <td className="barcol">
                   <div className="bar neutral"><div style={{ width: `${((t.eigen + t.sup) / max) * 100}%` }} /></div>
                 </td>

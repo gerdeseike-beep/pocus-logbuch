@@ -121,3 +121,6 @@ table.types td:first-child { width: 46%; }
 .sigthumb.big { height: 60px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 @media (max-width: 640px) { .grid3 { grid-template-columns: 1fr 1fr; } .grid3 > :first-child { grid-column: 1 / -1; } }
+.warn { background: #fff4e0; border-color: #f0b44c; color: #6b4200; font-size: 14px; }
+.warn-text { color: #c46a00; font-weight: 700; }
+@media (prefers-color-scheme: dark) { .warn { background: #3a2a10; color: #ffd08a; border-color: #8a5a10; } .warn-text { color: #ffb347; } }
