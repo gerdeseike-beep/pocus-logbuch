@@ -15,7 +15,7 @@ import { BEFUND_QUICK, DEFAULT_SETTINGS, EXAM_TYPES, KOMPONENTEN, LOGS } from '.
 import { buildDocx, nrRanges } from './export/docx.js';
 import SignaturePad from './SignaturePad.jsx';
 import { buildPdf } from './export/pdf.js';
-import { downloadBlob, examText, fmtDate, numbered, slug, todayIso } from './utils.js';
+import { downloadBlob, examText, fmtDate, findDuplicates, numbered, slug, todayIso } from './utils.js';
 
 const TABS = [
   { id: 'dashboard', label: 'Übersicht' },
@@ -278,7 +278,7 @@ function Dashboard({ entries, settings, loaded, onNew }) {
 
 /* ---------------- Erfassen ---------------- */
 
-function EntryForm({ supervisors, refs, editing, onDone }) {
+function EntryForm({ entries, supervisors, refs, editing, onDone }) {
   const [log, setLog] = useState(editing?.log || localStorage.getItem('lastLog') || 'eigen');
   const [date, setDate] = useState(editing?.date || todayIso());
   const [types, setTypes] = useState(editing?.types || []);
@@ -290,6 +290,8 @@ function EntryForm({ supervisors, refs, editing, onDone }) {
   const [newSup, setNewSup] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [dups, setDups] = useState(null);
+  useEffect(() => setDups(null), [date, initials, birthDate, types, extra]);
 
   useEffect(() => {
     if (!supId && supervisors[0]) setSupId(supervisors[0].id);
@@ -299,9 +301,17 @@ function EntryForm({ supervisors, refs, editing, onDone }) {
 
   const valid = date && (types.length > 0 || extra.trim()) && (log === 'eigen' || supId || newSup.trim());
 
-  const save = async (ev) => {
-    ev.preventDefault();
+  const save = async (ev, force = false) => {
+    ev?.preventDefault();
     if (!valid || busy) return;
+    if (!force) {
+      const found = findDuplicates(entries || [], { date, initials, birthDate, types, extra }, editing?.id);
+      if (found.length) {
+        setDups(found);
+        return;
+      }
+    }
+    setDups(null);
     setBusy(true);
     try {
       let supervisorId = null;
@@ -422,8 +432,34 @@ function EntryForm({ supervisors, refs, editing, onDone }) {
         </label>
       )}
 
+      {dups && (
+        <div className="card warn stack">
+          <div className="warn-text">Möglicher Doppeleintrag</div>
+          <div>
+            Es existiert bereits {dups.length === 1 ? 'ein Fall' : `${dups.length} Fälle`} mit gleichem Datum, gleichen Patientenangaben und
+            gleicher Untersuchung:
+          </div>
+          <ul>
+            {dups.map((d) => (
+              <li key={d.id}>
+                {fmtDate(d.date)}, {d.initials || 'ohne Initialen'}
+                {d.birthDate ? `, geb. ${fmtDate(d.birthDate)}` : ''}: {examText(d)} ({LOGS[d.log]?.label || d.log})
+              </li>
+            ))}
+          </ul>
+          <div className="row">
+            <button type="button" className="btn primary" disabled={busy} onClick={() => save(null, true)}>
+              Trotzdem speichern
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setDups(null)}>
+              Abbrechen
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="row">
-        <button className="btn primary" disabled={!valid || busy}>
+        <button className="btn primary" disabled={!valid || busy || !!dups}>
           {editing ? 'Änderung speichern' : 'Speichern'}
         </button>
         {editing && (

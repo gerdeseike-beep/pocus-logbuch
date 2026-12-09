@@ -42,3 +42,21 @@ export const downloadBlob = (blob, filename) => {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 };
+
+// Mögliche Duplikate: gleiches Datum, gleiche Initialen und gleiches Geburtsdatum
+// (mindestens eines davon ausgefüllt) sowie mindestens eine gemeinsame Untersuchung.
+const normInit = (s) => (s || '').toLowerCase().replace(/[^a-zäöü]/g, '');
+const normText = (s) => (s || '').trim().toLowerCase();
+export const findDuplicates = (entries, cand, excludeId) => {
+  const ini = normInit(cand.initials);
+  const bd = cand.birthDate || '';
+  if (!ini && !bd) return [];
+  const types = cand.types || [];
+  return entries.filter((e) => {
+    if (e.id === excludeId) return false;
+    if (e.date !== cand.date || normInit(e.initials) !== ini || (e.birthDate || '') !== bd) return false;
+    const et = e.types || [];
+    if (types.length || et.length) return types.some((t) => et.includes(t));
+    return normText(e.extra) === normText(cand.extra);
+  });
+};
