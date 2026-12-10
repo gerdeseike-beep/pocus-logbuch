@@ -124,3 +124,8 @@ table.types td:first-child { width: 46%; }
 .warn { background: #fff4e0; border-color: #f0b44c; color: #6b4200; font-size: 14px; }
 .warn-text { color: #c46a00; font-weight: 700; }
 @media (prefers-color-scheme: dark) { .warn { background: #3a2a10; color: #ffd08a; border-color: #8a5a10; } .warn-text { color: #ffb347; } }
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sortable:hover { color: var(--text, inherit); }
+th.sortable.sorted { color: var(--accent); }
+.sortarrow { font-size: 10px; opacity: .6; }
+th.sorted .sortarrow { opacity: 1; }

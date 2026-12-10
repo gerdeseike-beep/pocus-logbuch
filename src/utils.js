@@ -60,3 +60,31 @@ export const findDuplicates = (entries, cand, excludeId) => {
     return normText(e.extra) === normText(cand.extra);
   });
 };
+
+// Einträge nach Spalte sortieren. Leere Werte stehen immer am Ende,
+// bei Gleichstand entscheidet die laufende Nummer.
+const SORT_VALUE = {
+  nr: (e) => e.nr,
+  date: (e) => e.date || '',
+  initials: (e) => (e.initials || '').trim().toLowerCase(),
+  birthDate: (e) => e.birthDate || '',
+  exam: (e) => examText(e).toLowerCase(),
+  befund: (e) => (e.befund || '').trim().toLowerCase(),
+  supervisor: (e) => (e.supervisorName || '').toLowerCase(),
+};
+export const sortEntries = (rows, key, dir) => {
+  const val = SORT_VALUE[key] || SORT_VALUE.nr;
+  const f = dir === 'desc' ? -1 : 1;
+  return [...rows].sort((a, b) => {
+    const va = val(a);
+    const vb = val(b);
+    const ea = va === '' || va == null;
+    const eb = vb === '' || vb == null;
+    if (ea !== eb) return ea ? 1 : -1;
+    if (!ea && va !== vb) {
+      const c = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'de');
+      if (c) return c * f;
+    }
+    return (a.nr - b.nr) * f;
+  });
+};

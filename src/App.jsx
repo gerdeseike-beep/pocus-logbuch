@@ -15,7 +15,7 @@ import { BEFUND_QUICK, DEFAULT_SETTINGS, EXAM_TYPES, KOMPONENTEN, LOGS } from '.
 import { buildDocx, nrRanges } from './export/docx.js';
 import SignaturePad from './SignaturePad.jsx';
 import { buildPdf } from './export/pdf.js';
-import { downloadBlob, examText, fmtDate, findDuplicates, numbered, slug, todayIso } from './utils.js';
+import { downloadBlob, examText, fmtDate, findDuplicates, numbered, slug, sortEntries, todayIso } from './utils.js';
 
 const TABS = [
   { id: 'dashboard', label: 'Übersicht' },
@@ -478,9 +478,25 @@ function EntryForm({ entries, supervisors, refs, editing, onDone }) {
 function EntryList({ entries, supervisors, refs, onEdit }) {
   const [log, setLog] = useState('eigen');
   const [sup, setSup] = useState('');
-  const rows = numbered(entries, log)
-    .filter((e) => !sup || e.supervisorId === sup)
-    .reverse();
+  const [sort, setSort] = useState({ key: 'nr', dir: 'desc' });
+  const rows = sortEntries(
+    numbered(entries, log).filter((e) => !sup || e.supervisorId === sup),
+    sort.key,
+    sort.dir,
+  );
+  const toggleSort = (key) =>
+    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
+  const Th = ({ k, children }) => (
+    <th
+      className={`sortable${sort.key === k ? ' sorted' : ''}`}
+      onClick={() => toggleSort(k)}
+      title="Sortieren"
+      aria-sort={sort.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+    >
+      {children}
+      <span className="sortarrow">{sort.key === k ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span>
+    </th>
+  );
 
   const del = async (e) => {
     if (window.confirm(`Eintrag Nr. ${e.nr} vom ${fmtDate(e.date)} löschen?`)) await deleteDoc(doc(refs.entries, e.id));
@@ -514,12 +530,13 @@ function EntryList({ entries, supervisors, refs, onEdit }) {
           <table className="list">
             <thead>
               <tr>
-                <th>Nr.</th>
-                <th>Datum</th>
-                <th>Patient</th>
-                <th>Untersuchung</th>
-                <th>Befund</th>
-                {log === 'sup' && <th>Supervisor</th>}
+                <Th k="nr">Nr.</Th>
+                <Th k="date">Datum</Th>
+                <Th k="initials">Initialen</Th>
+                <Th k="birthDate">Geb.-Datum</Th>
+                <Th k="exam">Untersuchung</Th>
+                <Th k="befund">Befund</Th>
+                {log === 'sup' && <Th k="supervisor">Supervisor</Th>}
                 <th />
               </tr>
             </thead>
@@ -528,10 +545,8 @@ function EntryList({ entries, supervisors, refs, onEdit }) {
                 <tr key={e.id}>
                   <td>{e.nr}</td>
                   <td className="nowrap">{fmtDate(e.date)}</td>
-                  <td className="nowrap small">
-                    {e.initials}
-                    {e.birthDate && <div className="muted">{fmtDate(e.birthDate)}</div>}
-                  </td>
+                  <td className="nowrap small">{e.initials}</td>
+                  <td className="nowrap small">{fmtDate(e.birthDate)}</td>
                   <td>{examText(e)}</td>
                   <td>{e.befund}</td>
                   {log === 'sup' && <td>{e.supervisorName}</td>}
